@@ -1,0 +1,70 @@
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum PostStatus {
+  DRAFT
+  PUBLISHED
+}
+
+model Post {
+  id            String     @id @default(auto()) @map("_id") @db.ObjectId
+  slug          String     @unique
+  title         String
+  excerpt       String
+  content       String
+  coverImageUrl String?
+  status        PostStatus @default(DRAFT)
+  publishedAt   DateTime?
+  viewCount     Int        @default(0)
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  tagIds   String[]  @db.ObjectId
+  tags     Tag[]     @relation(fields: [tagIds], references: [id])
+  comments Comment[]
+
+  @@index([status, publishedAt])
+}
+
+model Tag {
+  id      String   @id @default(auto()) @map("_id") @db.ObjectId
+  name    String   @unique
+  slug    String   @unique
+  postIds String[] @db.ObjectId
+  posts   Post[]   @relation(fields: [postIds], references: [id])
+}
+
+model Comment {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  postId      String   @db.ObjectId
+  post        Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  authorName  String
+  authorEmail String?
+  body        String
+  approved    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  @@index([postId, createdAt])
+}
+
+model ContactSubmission {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  name      String
+  email     String
+  subject   String?
+  message   String
+  emailedOk Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model VisitStat {
+  id    String   @id @default(auto()) @map("_id") @db.ObjectId
+  date  DateTime @unique
+  count Int      @default(0)
+}
